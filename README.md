@@ -35,7 +35,7 @@ SignReGraph/
 │       ├── 2000wlasl_focus_hand_w_face.pkl
 │       ├── 300wlasl_focus_hand_w_face.pkl
 │       └── 100wlasl_focus_hand_w_face.pkl
-├── workdirs/
+├── work_dirs/
 │   ├── signlanguage_aslcitizen/
 │   ├── signlanguage_msasl/
 │   └── signlanguage_wlasl
