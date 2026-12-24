@@ -1,6 +1,8 @@
 """Export trained joint + bone checkpoints as one ONNX file: keypoints (N,100,77,2) -> class probabilities.
 
 Usage: PYTHONPATH=. python tools/export_onnx.py JOINT_CFG JOINT_CKPT BONE_CFG BONE_CKPT OUT.onnx
+
+A checkpoint argument may list several comma-separated files; their probabilities are averaged within the stream.
 """
 import sys
 
@@ -16,21 +18,25 @@ from signregraph.models import build_model
 class Fused(nn.Module):
     def __init__(self, joint, bone):
         super().__init__()
-        self.joint, self.bone = joint, bone
+        self.joint, self.bone = nn.ModuleList(joint), nn.ModuleList(bone)
         parent = torch.arange(77)
         for child, par in JointToBone('sign_language').pairs:
             parent[child] = par
         self.register_buffer('parent', parent)
 
-    def stream(self, net, x):
-        return net.cls_head(net.extract_feat(x[:, None])[0]).softmax(1)
+    def stream(self, nets, x):
+        return sum(net.cls_head(net.extract_feat(x[:, None])[0]).softmax(1) for net in nets) / len(nets)
 
     def forward(self, keypoint):
         bone = keypoint - keypoint.index_select(2, self.parent)
         return self.stream(self.joint, keypoint), self.stream(self.bone, bone)
 
 
-def load(cfg, ckpt):
+def load(cfg, ckpts):
+    return [load_one(cfg, ckpt) for ckpt in ckpts.split(',')]
+
+
+def load_one(cfg, ckpt):
     net = build_model(Config.fromfile(cfg).model)
     load_checkpoint(net, ckpt, map_location='cpu', strict=True)
     net.backbone.hand_reconstruction = nn.Identity()  # training-only branch
