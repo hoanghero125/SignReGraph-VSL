@@ -8,8 +8,7 @@ This project fine-tunes [SignReGraph](https://github.com/CypriumCuprum/SignReGra
 pretrained on 2,731 American signs, to recognize 100 Vietnamese signs. It also adds what is needed to go from raw
 video to text: keypoint extraction, dataset packing, ONNX export and a command-line recognizer.
 
-> **Status:** fine-tuning is in progress. VSL accuracy will be added here once it has been measured on the held-out
-> test signers. No VSL weights are released yet.
+**99.26% top-1** on 7 test signers the model has never seen ([details](#results)). VSL weights are not released yet.
 
 ## How it works
 
@@ -25,8 +24,9 @@ flowchart LR
 ```
 
 1. A pose model locates the arms, both hands, the jaw line and the lips in every frame.
-2. Two SignReGraph networks read the movement: one sees joint positions, the other the vectors between joints.
-3. Their probabilities, averaged over 10 temporal samples, give the final word.
+2. SignReGraph networks read the movement: the joint stream sees positions, the bone stream the vectors between joints.
+   Each stream averages two networks fine-tuned with different settings.
+3. The probabilities, averaged over 10 temporal samples, give the final word.
 
 Only keypoints reach the recognizer, so clothing and background have no direct influence on its prediction.
 
@@ -34,11 +34,36 @@ Only keypoints reach the recognizer, so clothing and background have no direct i
 
 ### VSL-100
 
-| Model | Val top-1 | Test top-1 |
+Top-1 accuracy (%). In both protocols, every signer used for evaluation is absent from training.
+
+| Model | Cross-validation (40 signers, 11,451 clips) | Test (7 signers, 2,562 clips) |
 |---|---|---|
-| Joint | in progress | in progress |
-| Bone | in progress | in progress |
-| Joint + bone | in progress | in progress |
+| Recipe A, joint | 98.22 | 99.49 |
+| Recipe A, bone | 98.46 | 98.20 |
+| Recipe A, joint + bone | 98.99 | 99.38 |
+| Recipe B, joint | 98.43 | 98.75 |
+| Recipe B, bone | 98.52 | 98.75 |
+| Recipe B, joint + bone | 99.14 | 99.18 |
+| **A + B, joint + bone (selected)** | **99.20** | **99.26** |
+
+- **Recipe A**: `100_j.py`, `100_b.py`, learning rate 5e-4. **Recipe B**: `100_j_crop.py`, `100_b_crop.py`, learning rate
+  2.5e-3 with random temporal cropping, trained after a final cleaning pass on the training clips.
+- The combination was selected by 3-fold cross-validation over signers before the test set was scored. Recipe A scores
+  slightly higher on test, but the gap is 3 clips and the choice was not revisited.
+- Cross-validation models train for 12 epochs and test models for 30. All results use the last checkpoint.
+- Differences between the fused models are within noise. Accuracy varies more between signers: in cross-validation,
+  webcam clips reach 97.55% and other clips 99.38%.
+- The most common test error is *Thương* read as *Nôn ói*: both move the hand from the face outwards.
+
+**Rejecting uncertain clips** (`--min-conf`, measured in cross-validation):
+
+| Threshold | Clips answered | Accuracy on answered clips |
+|---|---|---|
+| none | 100% | 99.20% |
+| 0.5 | 98.6% | 99.70% |
+| 0.7 | 96.0% | 99.84% |
+
+These clips all show one of the 100 signs. How well the threshold rejects other movements has not been measured.
 
 ### Reproduction of the pretrained checkpoints
 
@@ -67,7 +92,7 @@ Each line of output holds the file name, the recognized word and the three best 
 | Option | Purpose |
 |---|---|
 | `--device cpu` | Run without a GPU (install `onnxruntime` instead of `onnxruntime-gpu`) |
-| `--min-conf 0.6` | Print `?` when the best word is below this probability |
+| `--min-conf 0.5` | Print `?` when the best word is below this probability |
 | `--bone-weight 0.5` | Weight of the bone stream in the average |
 
 From Python, run from the `tools` directory or add it to `sys.path`:
@@ -103,6 +128,8 @@ bash tools/dist_train.sh configs/signlanguage_vsl/100_j.py 1 --validate
 bash tools/dist_train.sh configs/signlanguage_vsl/100_b.py 1 --validate
 ```
 
+This is recipe A. For recipe B, use `100_j_crop.py` and `100_b_crop.py`.
+
 The classification layer is replaced, and all other weights start from ASL Citizen. A log message about a size mismatch
 in `cls_head.fc_cls` is expected.
 
@@ -114,6 +141,8 @@ bash tools/dist_test.sh configs/signlanguage_vsl/100_j.py JOINT.pth 1 --out join
 PYTHONPATH=. python tools/export_onnx.py configs/signlanguage_vsl/100_j.py JOINT.pth \
     configs/signlanguage_vsl/100_b.py BONE.pth vsl.onnx
 ```
+
+To average several networks per stream, separate their checkpoints with commas: `JOINT_A.pth,JOINT_B.pth`.
 
 ## Data
 

@@ -8,14 +8,15 @@ Dự án finetune [SignReGraph](https://github.com/CypriumCuprum/SignReGraph), m
 với 2.731 ký hiệu Mỹ, để nhận dạng 100 ký hiệu Việt Nam. Repo bổ sung các bước còn thiếu để đi từ video tới chữ: trích
 keypoint, đóng gói dữ liệu, xuất ONNX và công cụ nhận dạng bằng dòng lệnh.
 
-> **Trạng thái:** đang finetune. Độ chính xác trên VSL sẽ được cập nhật sau khi đo trên những người ký hiệu mà model chưa
-> từng thấy. Hiện chưa phát hành trọng số VSL.
+**Đúng 99,26% (top-1)** trên 7 người ký hiệu mà model chưa từng thấy ([chi tiết](#kết-quả)). Trọng số VSL chưa được phát
+hành.
 
 ## Cách hoạt động
 
 1. Model pose xác định cánh tay, hai bàn tay, đường viền hàm và môi trong từng khung hình (77 điểm).
-2. Hai mạng SignReGraph đọc chuyển động: một mạng nhìn vị trí khớp, một mạng nhìn vector nối các khớp.
-3. Xác suất của hai mạng, lấy trung bình trên 10 lần lấy mẫu theo thời gian, cho ra từ cuối cùng.
+2. Các mạng SignReGraph đọc chuyển động: luồng joint nhìn vị trí khớp, luồng bone nhìn vector nối các khớp. Mỗi luồng lấy
+   trung bình hai mạng được finetune với thiết lập khác nhau.
+3. Xác suất, lấy trung bình trên 10 lần lấy mẫu theo thời gian, cho ra từ cuối cùng.
 
 Bộ nhận dạng chỉ nhận keypoint, nên trang phục và nền không ảnh hưởng trực tiếp tới dự đoán.
 
@@ -23,11 +24,36 @@ Bộ nhận dạng chỉ nhận keypoint, nên trang phục và nền không ả
 
 ### VSL-100
 
-| Model | Top-1 val | Top-1 test |
+Top-1 (%). Ở cả hai phép đo, người ký hiệu dùng để chấm đều không có trong dữ liệu huấn luyện.
+
+| Model | Kiểm tra chéo (40 người, 11.451 clip) | Test (7 người, 2.562 clip) |
 |---|---|---|
-| Joint | đang chạy | đang chạy |
-| Bone | đang chạy | đang chạy |
-| Joint + bone | đang chạy | đang chạy |
+| Cấu hình A, joint | 98,22 | 99,49 |
+| Cấu hình A, bone | 98,46 | 98,20 |
+| Cấu hình A, joint + bone | 98,99 | 99,38 |
+| Cấu hình B, joint | 98,43 | 98,75 |
+| Cấu hình B, bone | 98,52 | 98,75 |
+| Cấu hình B, joint + bone | 99,14 | 99,18 |
+| **A + B, joint + bone (được chọn)** | **99,20** | **99,26** |
+
+- **Cấu hình A**: `100_j.py`, `100_b.py`, learning rate 5e-4. **Cấu hình B**: `100_j_crop.py`, `100_b_crop.py`, learning
+  rate 2.5e-3 và cắt ngẫu nhiên theo thời gian, train sau lượt làm sạch cuối của tập train.
+- Phương án gộp được chọn bằng kiểm tra chéo 3 phần theo người ký hiệu, trước khi chấm test. Cấu hình A cao hơn một chút
+  trên test, nhưng chỉ chênh 3 clip và lựa chọn không bị thay đổi theo test.
+- Model kiểm tra chéo train 12 epoch, model chấm test train 30 epoch. Tất cả dùng checkpoint cuối.
+- Chênh lệch giữa các bản gộp nằm trong mức nhiễu. Khác biệt giữa người ký hiệu lớn hơn: trong kiểm tra chéo, video webcam
+  đạt 97,55%, video còn lại đạt 99,38%.
+- Lỗi hay gặp nhất trên test là *Thương* bị nhận thành *Nôn ói*: cả hai đều đưa tay từ mặt ra phía trước.
+
+**Loại kết quả không chắc chắn** (`--min-conf`, đo bằng kiểm tra chéo):
+
+| Ngưỡng | Số clip được trả lời | Độ chính xác trên các clip đó |
+|---|---|---|
+| không dùng | 100% | 99,20% |
+| 0,5 | 98,6% | 99,70% |
+| 0,7 | 96,0% | 99,84% |
+
+Tất cả clip này đều là một trong 100 ký hiệu. Khả năng loại các động tác khác chưa được đo.
 
 ### Tái lập checkpoint gốc
 
@@ -52,7 +78,7 @@ python tools/sign2text.py --model vsl.onnx --classes classes.json video.mp4
 | Tùy chọn | Ý nghĩa |
 |---|---|
 | `--device cpu` | Chạy không cần GPU (cài `onnxruntime` thay cho `onnxruntime-gpu`) |
-| `--min-conf 0.6` | In `?` khi xác suất cao nhất thấp hơn ngưỡng |
+| `--min-conf 0.5` | In `?` khi xác suất cao nhất thấp hơn ngưỡng |
 | `--bone-weight 0.5` | Trọng số của luồng bone khi lấy trung bình |
 
 ## Huấn luyện với dữ liệu của bạn
@@ -68,12 +94,16 @@ bash tools/dist_train.sh configs/signlanguage_vsl/100_j.py 1 --validate
 bash tools/dist_train.sh configs/signlanguage_vsl/100_b.py 1 --validate
 ```
 
+Đây là cấu hình A. Với cấu hình B, dùng `100_j_crop.py` và `100_b_crop.py`.
+
 5. Xuất model:
 
 ```bash
 PYTHONPATH=. python tools/export_onnx.py configs/signlanguage_vsl/100_j.py JOINT.pth \
     configs/signlanguage_vsl/100_b.py BONE.pth vsl.onnx
 ```
+
+Muốn gộp nhiều mạng trong một luồng, ngăn cách các checkpoint bằng dấu phẩy: `JOINT_A.pth,JOINT_B.pth`.
 
 ## Dữ liệu
 

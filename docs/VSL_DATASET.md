@@ -25,8 +25,18 @@ collection as well as overall.
 | Empty file | 4 |
 | **Kept** | **14,048** |
 
-Clips were also screened with a classifier trained on the *other* signers' clips. It is used only to choose clips for
-manual viewing: the disagreements viewed so far were valid variations, so none was removed on the classifier's word.
+All clips were then screened with a classifier trained on the *other* signers' clips, which agreed with 97.5% of the
+labels. It was used only to choose what to view: one clip from each of the 16 signer-and-sign groups with the strongest
+disagreement. This led to a second pass, applied to **training clips only**:
+
+| Change | Clips |
+|---|---|
+| Relabelled from *Thức dậy* to *Thức ăn*; file names and a viewed clip agree | 5 |
+| Removed: almost no hand movement (automatic rule, partly viewed) | 30 |
+| Removed: one signer's *Sử dụng*, which does not match the other signers | 5 |
+
+Validation and test clips were left untouched by this pass. The cross-validation clips are the cleaned ones.
+Recipe A was trained before it, recipe B after it.
 
 ## Split
 
@@ -34,11 +44,12 @@ Signers are disjoint: nobody appears in more than one split. Every sign is prese
 
 | Split | Clips | Signers |
 |---|---|---|
-| Train | 10,271 | 36 |
+| Train | 10,271 (10,236 after the second pass) | 36 |
 | Validation | 1,215 | 4 |
 | Test | 2,562 | 7 |
 
-Validation is used to select models. Test is reserved for the final measurement.
+Validation turned out to be too easy to compare models (2 or 3 errors in 1,215 clips for every fused model). Models were
+therefore compared by 3-fold cross-validation over the 40 train and validation signers. Test was scored once, afterwards.
 
 ## Known issues
 
