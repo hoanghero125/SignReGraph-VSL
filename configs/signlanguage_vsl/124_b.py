@@ -24,7 +24,7 @@ left_hand_kp = [0, 2, 4] + [i for i in range(91 - 85, 112 - 85 )]
 right_hand_kp = [1, 3, 5] + [i for i in range(112 - 85, 133 - 85)]
 
 train_pipeline = [
-    dict(type='UniformSampleFrames', clip_len=100, p_interval=(0.6, 1.0)),
+    dict(type='UniformSampleFrames', clip_len=100),
     dict(type='PoseDecode'),
     dict(type='Horizontal_Flip_Keypoint', flip_ratio=0.2),
     dict(type='Drop_Keypoint_Sign_Language', drop_area=drop_kp),
@@ -60,7 +60,7 @@ data = dict(
     val=dict(type=dataset_type, ann_file=ann_file, pipeline=val_pipeline, split='val'),
     test=dict(type=dataset_type, ann_file=ann_file, pipeline=test_pipeline, split='test'))
 
-optimizer = dict(type='SGD', lr=2.5e-3, momentum=0.9, weight_decay=0.0005, nesterov=True)
+optimizer = dict(type='SGD', lr=5e-4, momentum=0.9, weight_decay=0.0005, nesterov=True)
 optimizer_config = dict(grad_clip=None)
 lr_config = dict(policy='CosineAnnealing', min_lr=0, by_epoch=False)
 total_epochs = 12
