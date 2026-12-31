@@ -5,10 +5,11 @@
 Vietnamese Sign Language (VSL) recognition: give it a video of one sign, get the Vietnamese word back.
 
 This project fine-tunes [SignReGraph](https://github.com/CypriumCuprum/SignReGraph), a skeleton-based graph network
-pretrained on 2,731 American signs, to recognize 100 Vietnamese signs. It also adds what is needed to go from raw
+pretrained on 2,731 American signs, to recognize 124 Vietnamese signs. It also adds what is needed to go from raw
 video to text: keypoint extraction, dataset packing, ONNX export and a command-line recognizer.
 
-**99.26% top-1** on 7 test signers the model has never seen ([details](#results)). VSL weights are not released yet.
+**99.49% top-1** on the original 100 signs, on 7 test signers the model has never seen ([details](#results)). On signers from
+a different source it is lower: 83.6%. VSL weights are not released yet.
 
 ## How it works
 
@@ -64,6 +65,31 @@ Top-1 accuracy (%). In both protocols, every signer used for evaluation is absen
 | 0.7 | 96.0% | 99.84% |
 
 These clips all show one of the 100 signs. How well the threshold rejects other movements has not been measured.
+
+### VSL-124: 24 new signs and other ways to sign the known ones
+
+The 100-sign model read only about half of the clips from a second source, [VieSign-10K](https://zenodo.org/records/23610105),
+because many words are signed differently there. VSL-124 adds that source to training: 24 new signs, and new variants of
+47 known ones. The old clips stay in the training set, so the model keeps rehearsing them.
+
+Top-1 accuracy (%), A + B, joint + bone. No signer identified in training appears in evaluation.
+
+| Evaluation clips | 100 signs, before | 124 signs, after |
+|---|---|---|
+| Original test (7 signers, 2,562 clips) | 99.26 | **99.49** |
+| Second source, known signs (5 signers, 61 clips) | 50.8 | **83.6** |
+| Second source, new signs (same 5 signers, 53 clips) | not covered | 90.6 |
+
+- The original test is scored with all 124 signs as possible answers. 12 clips were gained and 6 lost, which is within
+  noise (McNemar p = 0.24): the model did not forget, but the gain there is not proven either.
+- **Signs that got worse:** *An ủi* 28 to 25 of 28 clips (read as *Giúp*, all from one signer), *Ban ngày* and *Xin phép*
+  one clip each. **Better:** *Thương* 30 to 39 of 45, *Sốt* 32 to 34 of 35.
+- The second-source sets are small. One clip is worth about 2 points, and most new signs have 1 to 4 test clips.
+- About half of the remaining errors there are between close meanings, such as *Tối* (evening) and *Ban đêm* (night).
+- Configs: `124_j.py`, `124_b.py` (recipe A) and `124_j_crop.py`, `124_b_crop.py` (recipe B), 12 epochs, last checkpoint.
+  The clip repetition rule was fixed before scoring, and nothing was tuned on these test sets.
+
+`tools/check_forgetting.py` prints this per-sign comparison for any two models.
 
 ### Reproduction of the pretrained checkpoints
 
@@ -130,6 +156,9 @@ bash tools/dist_train.sh configs/signlanguage_vsl/100_b.py 1 --validate
 
 This is recipe A. For recipe B, use `100_j_crop.py` and `100_b_crop.py`.
 
+To add signs, or new recordings of known signs, from a second source, merge them with `tools/helper/merge_signs.py` and
+train the `124_*` configs. Compare the result with the previous model using `tools/check_forgetting.py`.
+
 The classification layer is replaced, and all other weights start from ASL Citizen. A log message about a size mismatch
 in `cls_head.fc_cls` is expected.
 
@@ -146,13 +175,14 @@ To average several networks per stream, separate their checkpoints with commas: 
 
 ## Data
 
-The VSL dataset is **private and is not distributed**: no videos, keypoints or signer identities are in this repository.
+The main VSL dataset is **private and is not distributed**: no videos, keypoints or signer identities are in this repository.
 [docs/VSL_DATASET.md](docs/VSL_DATASET.md) describes its composition, how it was cleaned and how it was split.
+The second source is the public [VieSign-10K](https://zenodo.org/records/23610105) (CC BY 4.0); only its keypoints were used.
 
 ## Limitations
 
 - **One word at a time.** The model classifies isolated signs. It does not translate sentences.
-- **Closed vocabulary.** Any movement is mapped to one of the 100 words. Use `--min-conf` to reject uncertain clips.
+- **Closed vocabulary.** Any movement is mapped to one of the 124 words. Use `--min-conf` to reject uncertain clips.
 - **Recording conditions.** Training clips show one person, facing the camera, usually against a plain wall.
 - **Not reviewed by a VSL expert.** Labels were checked for consistency, not against a reference dictionary.
 - Not suitable for medical, legal or emergency communication.
@@ -166,6 +196,8 @@ The VSL dataset is **private and is not distributed**: no videos, keypoints or s
 | `tools/export_onnx.py` | Export both streams to one ONNX file |
 | `tools/helper/extract_keypoint.py` | Video to 77 keypoints |
 | `tools/helper/build_pose_pkl.py` | Keypoints to training annotation file |
+| `tools/helper/merge_signs.py` | Add signs or recordings from a second source |
+| `tools/check_forgetting.py` | Per-sign comparison of two models |
 | `signregraph/` | Model and training code from SignReGraph |
 | `docs/SIGNREGRAPH.md` | Original README: ASL Citizen, WLASL and MS-ASL |
 
@@ -206,6 +238,7 @@ SignReGraph builds on ProtoGCN:
 - [ProtoGCN](https://github.com/firework8/ProtoGCN) and [PYSKL](https://github.com/kennymckormick/pyskl): codebase it derives from
 - [RTMW / MMPose](https://github.com/open-mmlab/mmpose) and [rtmlib](https://github.com/Tau-J/rtmlib): pose estimation
 - [ASL Citizen](https://www.microsoft.com/en-us/research/project/asl-citizen/): pretraining data
+- [VieSign-10K](https://zenodo.org/records/23610105) (CC BY 4.0): second source of Vietnamese signs
 - Everyone who recorded signs for the VSL dataset
 
 ## License

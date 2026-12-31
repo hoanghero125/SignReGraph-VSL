@@ -51,6 +51,26 @@ Signers are disjoint: nobody appears in more than one split. Every sign is prese
 Validation turned out to be too easy to compare models (2 or 3 errors in 1,215 clips for every fused model). Models were
 therefore compared by 3-fold cross-validation over the 40 train and validation signers. Test was scored once, afterwards.
 
+## Second source: VieSign-10K (VSL-124)
+
+[VieSign-10K](https://zenodo.org/records/23610105) (CC BY 4.0) is a public collection of about 10,500 Vietnamese sign
+videos. 569 clips were selected by label, and only their keypoints were used:
+
+| | Signs | Train clips | Held-out clips |
+|---|---|---|---|
+| Signs already in VSL-100 | 47 | 264 | 61 |
+| New signs | 24 | 191 | 53 |
+
+- Held-out clips come from 5 signers of the benchmark's own test group. None of them is an identified training signer.
+  14 training clips have no signer label, so overlap through those cannot be excluded.
+- One new sign, *Giấy*, has no held-out clip.
+- Labels are matched by word. *Giúp đỡ* in VieSign-10K was mapped to *Giúp*; the 100-sign model already reads 24 of its
+  26 clips that way.
+- Many words are signed differently in the two sources. A label can therefore cover several variants.
+- Training repeats scarce clips: known signs up to 8 times (at most 40 clips per sign), new signs up to about 60.
+- New signs: công an, vợ, chồng, bố, mẹ, con đẻ, con nuôi, ông nội, bà nội, họ hàng, trẻ, giấy, viết, đọc, điện thoại, hỏi,
+  trả lời, đúng, sai, hiểu, không hiểu, năm, chết, đám cưới.
+
 ## Known issues
 
 - Signer identity comes from file names. One person recorded under two names would not be detected.

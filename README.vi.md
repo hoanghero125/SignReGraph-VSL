@@ -5,11 +5,11 @@
 Nhận dạng ngôn ngữ ký hiệu Việt Nam (VSL): đưa vào video một ký hiệu, nhận về từ tiếng Việt tương ứng.
 
 Dự án finetune [SignReGraph](https://github.com/CypriumCuprum/SignReGraph), mạng đồ thị trên khung xương đã được huấn luyện
-với 2.731 ký hiệu Mỹ, để nhận dạng 100 ký hiệu Việt Nam. Repo bổ sung các bước còn thiếu để đi từ video tới chữ: trích
+với 2.731 ký hiệu Mỹ, để nhận dạng 124 ký hiệu Việt Nam. Repo bổ sung các bước còn thiếu để đi từ video tới chữ: trích
 keypoint, đóng gói dữ liệu, xuất ONNX và công cụ nhận dạng bằng dòng lệnh.
 
-**Đúng 99,26% (top-1)** trên 7 người ký hiệu mà model chưa từng thấy ([chi tiết](#kết-quả)). Trọng số VSL chưa được phát
-hành.
+**Đúng 99,49% (top-1)** với 100 ký hiệu ban đầu, trên 7 người ký hiệu mà model chưa từng thấy ([chi tiết](#kết-quả)). Với
+người ký hiệu từ một nguồn khác thì thấp hơn: 83,6%. Trọng số VSL chưa được phát hành.
 
 ## Cách hoạt động
 
@@ -54,6 +54,31 @@ Top-1 (%). Ở cả hai phép đo, người ký hiệu dùng để chấm đều
 | 0,7 | 96,0% | 99,84% |
 
 Tất cả clip này đều là một trong 100 ký hiệu. Khả năng loại các động tác khác chưa được đo.
+
+### VSL-124: thêm 24 ký hiệu và các cách ký khác của từ đã biết
+
+Model 100 từ chỉ đọc đúng khoảng một nửa số clip từ nguồn thứ hai, [VieSign-10K](https://zenodo.org/records/23610105), vì
+nhiều từ được ký khác đi. VSL-124 đưa nguồn này vào huấn luyện: 24 ký hiệu mới và cách ký mới của 47 từ đã biết. Toàn bộ
+clip cũ vẫn nằm trong tập train, nên model vừa học mới vừa ôn cũ.
+
+Top-1 (%), A + B, joint + bone. Không người ký hiệu nào đã xác định được trong tập train xuất hiện khi chấm.
+
+| Clip dùng để chấm | 100 từ, trước | 124 từ, sau |
+|---|---|---|
+| Test ban đầu (7 người, 2.562 clip) | 99,26 | **99,49** |
+| Nguồn thứ hai, từ đã biết (5 người, 61 clip) | 50,8 | **83,6** |
+| Nguồn thứ hai, từ mới (cùng 5 người, 53 clip) | không có | 90,6 |
+
+- Test ban đầu được chấm với đủ 124 đáp án. Được thêm 12 clip, mất 6 clip, nằm trong mức nhiễu (McNemar p = 0,24): model
+  không quên, nhưng cũng chưa thể khẳng định tốt hơn ở tập này.
+- **Từ bị giảm:** *An ủi* từ 28 xuống 25 trên 28 clip (nhầm thành *Giúp*, đều của một người), *Ban ngày* và *Xin phép* mỗi
+  từ một clip. **Từ tăng:** *Thương* từ 30 lên 39 trên 45, *Sốt* từ 32 lên 34 trên 35.
+- Hai tập chấm của nguồn thứ hai còn nhỏ: mỗi clip tương đương khoảng 2 điểm, phần lớn từ mới chỉ có 1 đến 4 clip.
+- Khoảng một nửa số lỗi còn lại ở nguồn này là giữa các từ gần nghĩa, như *Tối* và *Ban đêm*.
+- Cấu hình: `124_j.py`, `124_b.py` (A) và `124_j_crop.py`, `124_b_crop.py` (B), 12 epoch, checkpoint cuối. Quy tắc lặp clip
+  được chốt trước khi chấm, không tinh chỉnh gì theo các tập test này.
+
+`tools/check_forgetting.py` in bảng so sánh từng từ như trên cho hai model bất kỳ.
 
 ### Tái lập checkpoint gốc
 
@@ -107,13 +132,14 @@ Muốn gộp nhiều mạng trong một luồng, ngăn cách các checkpoint b�
 
 ## Dữ liệu
 
-Dataset VSL là dữ liệu **riêng tư và không được phân phối**. Repo không chứa video, keypoint hay danh tính người ký hiệu.
+Dataset VSL chính là dữ liệu **riêng tư và không được phân phối**. Repo không chứa video, keypoint hay danh tính người ký hiệu.
 Thành phần, cách làm sạch và cách chia tập được mô tả trong [docs/VSL_DATASET.md](docs/VSL_DATASET.md) (tiếng Anh).
+Nguồn thứ hai là bộ công khai [VieSign-10K](https://zenodo.org/records/23610105) (CC BY 4.0), chỉ dùng keypoint.
 
 ## Giới hạn
 
 - **Từng từ một.** Model nhận dạng ký hiệu rời, không dịch cả câu.
-- **Chỉ 100 từ.** Động tác nào cũng bị gán vào một trong 100 từ. Dùng `--min-conf` để loại kết quả không chắc chắn.
+- **Chỉ 124 từ.** Động tác nào cũng bị gán vào một trong 124 từ. Dùng `--min-conf` để loại kết quả không chắc chắn.
 - **Điều kiện quay.** Dữ liệu huấn luyện gồm một người, nhìn thẳng camera, thường đứng trước tường trơn.
 - **Chưa được chuyên gia VSL thẩm định.** Nhãn mới được kiểm tra tính nhất quán, chưa đối chiếu với từ điển chuẩn.
 - Không dùng cho giao tiếp y tế, pháp lý hay khẩn cấp.
