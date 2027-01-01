@@ -100,8 +100,9 @@ trí đích chọn trên 2 người (53 clip), chấm trên 3 người còn lạ
 - **Người thuận tay trái.** Clip huấn luyện hầu hết là người thuận tay phải. Khi cổ tay trái đi hơn 65% quãng đường thì chạy thêm
   khung xương soi gương (đổi điểm trái với phải, x thành 1 - x) và lấy câu trả lời chắc hơn. Làm vậy với mọi người thì người
   thuận tay phải bị kém đi, nên không khuyến nghị.
-- **Tác dụng phụ.** Đưa về chỗ cũng làm model chắc hơn với động tác không phải ký hiệu. Khi bàn tay giữ yên và người ngồi ngoài
-  vùng đã học, nên hỏi lại nếu xác suất dưới 0,75.
+- **Tác dụng phụ.** Đưa về chỗ cũng làm model chắc hơn với động tác không phải ký hiệu, nhất là khi tay chỉ giữ yên. Nên hỏi lại
+  mỗi khi cổ tay và các đầu ngón nằm gọn trong 0,12 bề rộng vai suốt 80% thời gian giơ tay, dù model chắc đến đâu. Khoảng 3% ký hiệu
+  thật ở tập validation rơi vào luật này.
 
 ### Tái lập checkpoint gốc
 

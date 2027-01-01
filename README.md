@@ -113,8 +113,9 @@ probability 0.6 or more.
 - **Left-handed signers.** The training clips are almost all right-handed. When the left wrist makes more than 65% of the movement,
   run the mirrored skeleton as well (swap left and right points, x to 1 - x) and keep the more confident answer. Doing this
   for everyone lowers accuracy for right-handed signers, so it is not recommended.
-- **Side effect.** Re-framing also makes the model more confident on movements that are not signs. For a hand held still outside
-  the training range, ask the user to confirm answers below 0.75.
+- **Side effect.** Re-framing also makes the model more confident on movements that are not signs, above all a hand simply held
+  still. Ask the user to confirm whenever the wrists and fingertips stay within 0.12 shoulder widths for 80% of the time the
+  hand is raised, whatever the confidence. About 3% of real signs in validation fall under this rule.
 
 ### Reproduction of the pretrained checkpoints
 
