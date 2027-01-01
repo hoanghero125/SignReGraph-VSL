@@ -103,6 +103,12 @@ trí đích chọn trên 2 người (53 clip), chấm trên 3 người còn lạ
 - **Tác dụng phụ.** Đưa về chỗ cũng làm model chắc hơn với động tác không phải ký hiệu, nhất là khi tay chỉ giữ yên. Nên hỏi lại
   mỗi khi cổ tay và các đầu ngón nằm gọn trong 0,12 bề rộng vai suốt 80% thời gian giơ tay, dù model chắc đến đâu. Khoảng 3% ký hiệu
   thật ở tập validation rơi vào luật này.
+- **Hai từ giống nhau.** Lấy trung bình độ chắc của clip ở nhịp thường và ở nhịp nhanh 1,7 lần; từ thứ hai vẫn từ 0,25 trở lên
+  thì hỏi "X hay Y?" thay vì trả lời luôn. Cả hai mức chọn trên tập kiểm định và 2 người dùng để chọn. Trên 61 clip của 3 người
+  còn lại, phát lại qua bộ cắt ký hiệu trực tiếp, số lần sai từ 5 xuống 0, số lần đúng từ 42 xuống 40; phần còn lại thành câu
+  hỏi có kèm từ đúng.
+- **Ký hiệu vốn là thế tay tĩnh.** Vài từ tự nhiên đã giữ yên tay ("Nghe", "Ăn", "Nghỉ ngơi"). Nhận luôn, không hỏi, khi độ chắc từ
+  0,80 và 21 điểm bàn tay cách một thế tay trong dữ liệu học không quá 0,12 bề rộng vai.
 
 ### Tái lập checkpoint gốc
 
