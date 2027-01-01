@@ -116,8 +116,8 @@ probability 0.6 or more.
 - **Side effect.** Re-framing also makes the model more confident on movements that are not signs, above all a hand simply held
   still. Ask the user to confirm whenever the wrists and fingertips stay within 0.12 shoulder widths for 80% of the time the
   hand is raised, whatever the confidence. About 3% of real signs in validation fall under this rule.
-- **Two words that look alike.** Average the probabilities of the clip at normal speed and at 1.7x speed, and when the
-  second word still has 0.25 or more, ask "X or Y?" instead of answering. Both values were chosen on validation and the 2
+- **Two words that look alike.** Also classify the clip at 1.7x speed and average the two; when both speeds name the same
+  word, keep the normal-speed result if it is more confident than the average. When the second word still has 0.25 or more, ask "X or Y?" instead of answering. Both values were chosen on validation and the 2
   selection signers. On the 61 clips of the other 3 signers, replayed through the live segmenter, wrong answers went from 5
   to 0 and correct ones from 42 to 40; the rest became questions that list the right word.
 - **Signs that are a held pose.** Some words hold the hand still by nature (here "Nghe", "Ăn", "Nghỉ ngơi"). Accept them without
