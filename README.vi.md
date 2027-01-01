@@ -80,6 +80,29 @@ Top-1 (%), A + B, joint + bone. Không người ký hiệu nào đã xác địn
 
 `tools/check_forgetting.py` in bảng so sánh từng từ như trên cho hai model bất kỳ.
 
+### Webcam trực tiếp: chỗ ngồi quan trọng hơn độ nét của hình
+
+Mạng nhận toạ độ đã chia cho bề ngang và bề cao khung hình, nên người ngồi xa hoặc ngồi lệch sẽ rơi ra ngoài vùng đã học.
+Trước khi đoán, hãy đưa khung xương về chỗ: lấy trung vị vị trí hai vai của clip, co giãn để vai rộng bằng 0,25 khung 16:9 và
+đặt điểm giữa hai vai ở (0,50; 0,52). Người đã ngồi trong vùng đã học (vai rộng 0,20 đến 0,42 bề ngang) thì giữ nguyên.
+
+Clip chấm của nguồn thứ hai được dựng lại thành hình webcam, JPEG 960x540, trọn clip, bằng VSL-124 huấn luyện không có những người này. Vị
+trí đích chọn trên 2 người (53 clip), chấm trên 3 người còn lại (61 clip), clip nào cũng đưa về chỗ. "Chắc" là đúng với xác suất từ 0,6.
+
+| 61 clip | Đúng, để nguyên → đưa về chỗ | Đúng và chắc, để nguyên → đưa về chỗ |
+|---|---|---|
+| Ngồi bình thường | 49 → 52 | 39 → 45 |
+| Ngồi xa | 40 → 53 | 18 → 43 |
+| Khung xương từ video gốc (mức trần) | 51 | 45 |
+
+- Gần như toàn bộ phần mất khi ngồi xa là do vị trí trong khung. Dò bàn tay chỉ làm mất 2 đến 3 clip; làm mượt khung người
+  không giảm độ rung.
+- **Người thuận tay trái.** Clip huấn luyện hầu hết là người thuận tay phải. Khi cổ tay trái đi hơn 65% quãng đường thì chạy thêm
+  khung xương soi gương (đổi điểm trái với phải, x thành 1 - x) và lấy câu trả lời chắc hơn. Làm vậy với mọi người thì người
+  thuận tay phải bị kém đi, nên không khuyến nghị.
+- **Tác dụng phụ.** Đưa về chỗ cũng làm model chắc hơn với động tác không phải ký hiệu. Khi bàn tay giữ yên và người ngồi ngoài
+  vùng đã học, nên hỏi lại nếu xác suất dưới 0,75.
+
 ### Tái lập checkpoint gốc
 
 Top-1 trên tập test ASL Citizen (32.941 video), dùng checkpoint do tác giả SignReGraph công bố:

@@ -91,6 +91,31 @@ Top-1 accuracy (%), A + B, joint + bone. No signer identified in training appear
 
 `tools/check_forgetting.py` prints this per-sign comparison for any two models.
 
+### Live webcam: where the signer sits matters more than image quality
+
+The network sees coordinates divided by frame width and height, so a signer who sits far away or off-center falls outside
+the training distribution. Before inference, move the skeleton back: take the median shoulder positions of the clip,
+scale it so that shoulder width is 0.25 of a 16:9 frame, and put the shoulder midpoint at (0.50, 0.52). Skip this when the
+signer is already within the training range (shoulder width 0.20 to 0.42 of frame width).
+
+Second-source test clips re-rendered as a webcam image, 960x540 JPEG, whole clip, VSL-124 trained without these signers. The
+target position was chosen on 2 signers (53 clips) and scored on the other 3 (61 clips), re-framing every clip. "Confident" means correct with
+probability 0.6 or more.
+
+| 61 clips | Correct, raw → re-framed | Confident, raw → re-framed |
+|---|---|---|
+| Normal seat | 49 → 52 | 39 → 45 |
+| Far seat | 40 → 53 | 18 → 43 |
+| Skeleton from the original video (upper bound) | 51 | 45 |
+
+- Almost all of the loss at a distance came from framing. Hand detection cost 2 to 3 clips, and smoothing the person box did
+  not reduce jitter.
+- **Left-handed signers.** The training clips are almost all right-handed. When the left wrist makes more than 65% of the movement,
+  run the mirrored skeleton as well (swap left and right points, x to 1 - x) and keep the more confident answer. Doing this
+  for everyone lowers accuracy for right-handed signers, so it is not recommended.
+- **Side effect.** Re-framing also makes the model more confident on movements that are not signs. For a hand held still outside
+  the training range, ask the user to confirm answers below 0.75.
+
 ### Reproduction of the pretrained checkpoints
 
 Top-1 accuracy on the ASL Citizen test split (32,941 clips), using the checkpoints released by the SignReGraph authors:
